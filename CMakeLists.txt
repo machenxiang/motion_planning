@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.16)
 project(MotionPlanning LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -11,11 +11,9 @@ message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     message(STATUS "Configuring Debug build")
-    set(CMAKE_BUILD_TYPE "Debug")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -O0")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -O0 -g")
 elseif(CMAKE_BUILD_TYPE STREQUAL "Release")
     message(STATUS "Configuring Release build")
-    set(CMAKE_BUILD_TYPE "Release")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -O3")
 endif()
 
@@ -25,13 +23,10 @@ find_package(yaml-cpp REQUIRED)
 
 message(STATUS "Protobuf_VERSION: ${Protobuf_VERSION}")
 message(STATUS "Protobuf_PROTOC_EXECUTABLE: ${Protobuf_PROTOC_EXECUTABLE}")
-message(STATUS "Protobuf_INCLUDE_DIR: ${Protobuf_INCLUDE_DIR}")
-message(STATUS "Protobuf_LIBRARIES: ${Protobuf_LIBRARIES}")
 
 set(Protobuf_PROTOC_EXECUTABLE ${Protobuf_PROTOC_EXECUTABLE} CACHE FILEPATH "Protobuf compiler" FORCE)
 
 include_directories("/usr/include/eigen3")
-include_directories(${Protobuf_INCLUDE_DIR})
 include_directories(${CMAKE_CURRENT_LIST_DIR})
 include_directories(${PROJECT_SOURCE_DIR}/include)
 include_directories(${PROJECT_SOURCE_DIR}/3rdparty)
@@ -57,12 +52,18 @@ target_include_directories(planning_proto PUBLIC
     ${Protobuf_INCLUDE_DIR}
     ${CMAKE_CURRENT_BINARY_DIR}
 )
-# Link Protocol Buffers to fruit_proto
 target_link_libraries(planning_proto PUBLIC ${Protobuf_LIBRARIES})
 
 file(GLOB SOURCE_FILES "${PROJECT_SOURCE_DIR}/src/*.cpp")
-set(3RDPARTY spdlog::spdlog yaml-cpp::yaml-cpp ${foxglove_SOURCE_DIR}/lib/libfoxglove.a ${Protobuf_LIBRARIES} pthread dl)
 
 add_executable(motion_planning ${SOURCE_FILES})
 target_sources(motion_planning PRIVATE ${FOXGLOVE_SOURCES})
-target_link_libraries(motion_planning planning_proto ${3RDPARTY})
+target_link_libraries(motion_planning 
+    planning_proto 
+    spdlog::spdlog 
+    yaml-cpp
+    ${foxglove_SOURCE_DIR}/lib/libfoxglove.a 
+    ${Protobuf_LIBRARIES} 
+    pthread 
+    dl
+)
